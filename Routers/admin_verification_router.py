@@ -13,8 +13,6 @@ from database import check_admin, insert_admin
 router = Router()
 
 
-# СОХРАНЕНИЕ СООБЩЕНИЙ
-
 async def save_admin_message(message: Message, state: FSMContext):
     data = await state.get_data()
 
@@ -26,10 +24,9 @@ async def save_admin_message(message: Message, state: FSMContext):
 
 async def admin_answer(message: Message, state: FSMContext, text: str):
     sent_message = await message.answer(text)
+
     await save_admin_message(sent_message, state)
 
-
-# ПРОВЕРКА ПРАВ
 
 async def check_admin_rights(message: Message, state: FSMContext):
     data = await state.get_data()
@@ -41,53 +38,52 @@ async def check_admin_rights(message: Message, state: FSMContext):
     return True
 
 
-# АВТОРИЗАЦИЯ
-
 @router.message(Command("admin_rights"))
 async def admin_rights(message: Message, state: FSMContext):
     await state.clear()
+    await state.update_data(admin_messages=[])
+
+    await save_admin_message(message, state)
 
     await state.set_state(AdminVerification.login)
 
-    await message.answer("Введите логин администратора:")
+    await admin_answer(
+        message,
+        state,
+        "Введите логин администратора:"
+    )
 
 
-@router.message(AdminVerification.login)
-async def get_admin_login(message: Message, state: FSMContext):
-    await state.update_data(login=message.text)
-
-    await state.set_state(AdminVerification.password)
-
-    await message.answer("Введите пароль администратора:")
-
-
-@router.message(AdminVerification.password)
-async def get_admin_password(message: Message, state: FSMContext):
+@router.message(Command("exit_admin"))
+async def exit_admin(message: Message, state: FSMContext):
     data = await state.get_data()
 
-    login = data.get("login")
-    password = message.text
-
-    if check_admin(login, password):
-
-        await state.clear()
-        await state.update_data(
-            is_admin=True,
-            admin_messages=[]
+    if not data.get("is_admin"):
+        await message.answer(
+            "Вы не находитесь в режиме администратора."
         )
+        return
 
-        await admin_answer(
-            message,
-            state,
-            "Вы успешно вошли в режим администратора!"
-        )
+    await save_admin_message(message, state)
 
-    else:
-        await message.answer("Неверный логин или пароль.")
-        await state.clear()
+    data = await state.get_data()
+    messages = data.get("admin_messages", [])
 
+    for message_id in reversed(messages):
+        try:
+            await message.bot.delete_message(
+                chat_id=message.chat.id,
+                message_id=message_id
+            )
+        except Exception:
+            pass
 
-# ДОБАВЛЕНИЕ АДМИНИСТРАТОРА
+    await state.clear()
+
+    await message.answer(
+        "Вы вышли из режима администратора."
+    )
+
 
 @router.message(Command("add_admin"))
 async def add_admin_start(message: Message, state: FSMContext):
@@ -103,6 +99,50 @@ async def add_admin_start(message: Message, state: FSMContext):
         state,
         "Введите логин нового администратора:"
     )
+
+
+@router.message(AdminVerification.login)
+async def get_admin_login(message: Message, state: FSMContext):
+    await save_admin_message(message, state)
+
+    await state.update_data(login=message.text)
+
+    await state.set_state(AdminVerification.password)
+
+    await admin_answer(
+        message,
+        state,
+        "Введите пароль администратора:"
+    )
+
+
+@router.message(AdminVerification.password)
+async def get_admin_password(message: Message, state: FSMContext):
+    await save_admin_message(message, state)
+
+    data = await state.get_data()
+
+    login = data.get("login")
+    password = message.text
+
+    if check_admin(login, password):
+        await state.set_state(None)
+        await state.update_data(is_admin=True)
+
+        await admin_answer(
+            message,
+            state,
+            "Вы успешно вошли в режим администратора!"
+        )
+
+    else:
+        await admin_answer(
+            message,
+            state,
+            "Неверный логин или пароль."
+        )
+
+        await state.clear()
 
 
 @router.message(AdminRegistration.login)
@@ -144,37 +184,12 @@ async def add_admin_password(message: Message, state: FSMContext):
             "Администратор с таким логином уже существует."
         )
 
-    # Возвращаемся из состояния ввода,
-    # но сохраняем права администратора
     await state.set_state(None)
 
 
-# ВЫХОД ИЗ РЕЖИМА АДМИНИСТРАТОРА
-
-@router.message(Command("exit_admin"))
-async def exit_admin(message: Message, state: FSMContext):
+@router.message()
+async def save_other_admin_messages(message: Message, state: FSMContext):
     data = await state.get_data()
 
-    if not data.get("is_admin"):
-        await message.answer("Вы не находитесь в режиме администратора.")
-        return
-
-    await save_admin_message(message, state)
-
-    data = await state.get_data()
-    messages = data.get("admin_messages", [])
-
-    # Удаляем все сохранённые сообщения
-    for message_id in reversed(messages):
-        try:
-            await message.bot.delete_message(
-                chat_id=message.chat.id,
-                message_id=message_id
-            )
-        except Exception:
-            pass
-
-    # Завершаем административный режим
-    await state.clear()
-
-    await message.answer("Вы вышли из режима администратора.")
+    if data.get("is_admin"):
+        await save_admin_message(message, state)
