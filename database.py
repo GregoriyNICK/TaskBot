@@ -55,3 +55,19 @@ def insert_admin(login, password):
     finally:
         conn.close()
 
+def delete_admin(login):
+    conn = connect()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        "DELETE FROM admins WHERE login = ?",
+        (login,)
+    )
+
+    conn.commit()
+
+    result = cursor.rowcount > 0
+
+    conn.close()
+
+    return result
