@@ -8,3 +8,5 @@ from aiogram.filters import Command
 from aiogram.types import Message, CallbackQuery
 from aiogram.utils.keyboard import (ReplyKeyboardBuilder,
                                     InlineKeyboardBuilder)
+
+# somth
