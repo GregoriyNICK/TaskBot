@@ -1,3 +1,4 @@
+
 from aiogram import Router
 from aiogram.types import Message
 from aiogram.filters import Command
@@ -25,10 +26,16 @@ async def admin_tasks(message: Message, state: FSMContext):
     if not await check_admin_rights(message, state):
         return
 
+    await save_admin_message(message, state)
+
     tasks = get_all_tasks()
 
     if not tasks:
-        await message.answer("В базе данных пока нет задач.")
+        await admin_answer(
+            message,
+            state,
+            "В базе данных пока нет задач."
+        )
         return
 
     statuses = {
@@ -57,13 +64,13 @@ async def admin_tasks(message: Message, state: FSMContext):
         )
 
         if len(text) + len(task_text) > 3500:
-            await message.answer(text)
+            await admin_answer(message, state, text)
             text = ""
 
         text += task_text
 
     if text:
-        await message.answer(text)
+        await admin_answer(message, state, text)
 
 
 @router.message(Command("admin_add_task"))
@@ -71,15 +78,24 @@ async def admin_add_task(message: Message, state: FSMContext):
     if not await check_admin_rights(message, state):
         return
 
+    await save_admin_message(message, state)
+
     await state.set_state(AdminTaskCreation.user_id)
 
-    await message.answer(
+    await admin_answer(
+        message,
+        state,
         "Введи Telegram ID пользователя, для которого создаётся задача:"
     )
 
 
 @router.message(AdminTaskCreation.user_id)
 async def get_target_user_id(message: Message, state: FSMContext):
+    if not await check_admin_rights(message, state):
+        return
+
+    await save_admin_message(message, state)
+
     try:
         user_id = int(message.text)
 
@@ -87,27 +103,49 @@ async def get_target_user_id(message: Message, state: FSMContext):
             raise ValueError
 
     except (ValueError, TypeError):
-        await message.answer("Введи корректный Telegram ID числом.")
+        await admin_answer(
+            message,
+            state,
+            "Введи корректный Telegram ID числом."
+        )
         return
 
     await state.update_data(target_user_id=user_id)
 
     await state.set_state(AdminTaskCreation.title)
 
-    await message.answer("Введи название задачи:")
+    await admin_answer(
+        message,
+        state,
+        "Введи название задачи:"
+    )
 
 
 @router.message(AdminTaskCreation.title)
 async def get_admin_task_title(message: Message, state: FSMContext):
+    if not await check_admin_rights(message, state):
+        return
+
+    await save_admin_message(message, state)
+
     await state.update_data(title=message.text)
 
     await state.set_state(AdminTaskCreation.description)
 
-    await message.answer("Введи описание задачи:")
+    await admin_answer(
+        message,
+        state,
+        "Введи описание задачи:"
+    )
 
 
 @router.message(AdminTaskCreation.description)
 async def get_admin_task_description(message: Message, state: FSMContext):
+    if not await check_admin_rights(message, state):
+        return
+
+    await save_admin_message(message, state)
+
     data = await state.get_data()
 
     user_id = data.get("target_user_id")
@@ -123,7 +161,9 @@ async def get_admin_task_description(message: Message, state: FSMContext):
 
     await state.set_state(None)
 
-    await message.answer(
+    await admin_answer(
+        message,
+        state,
         f"Задача успешно создана!\n\n"
         f"Пользователь: {user_id}\n"
         f"Название: {title}"
@@ -135,13 +175,24 @@ async def admin_delete_task(message: Message, state: FSMContext):
     if not await check_admin_rights(message, state):
         return
 
+    await save_admin_message(message, state)
+
     await state.set_state(AdminTaskDeletion.task_id)
 
-    await message.answer("Введи ID задачи, которую нужно удалить:")
+    await admin_answer(
+        message,
+        state,
+        "Введи ID задачи, которую нужно удалить:"
+    )
 
 
 @router.message(AdminTaskDeletion.task_id)
 async def get_admin_task_id(message: Message, state: FSMContext):
+    if not await check_admin_rights(message, state):
+        return
+
+    await save_admin_message(message, state)
+
     try:
         task_id = int(message.text)
 
@@ -149,7 +200,11 @@ async def get_admin_task_id(message: Message, state: FSMContext):
             raise ValueError
 
     except (ValueError, TypeError):
-        await message.answer("Введи корректный ID задачи числом.")
+        await admin_answer(
+            message,
+            state,
+            "Введи корректный ID задачи числом."
+        )
         return
 
     result = delete_task_by_id(task_id)
@@ -157,11 +212,15 @@ async def get_admin_task_id(message: Message, state: FSMContext):
     if result:
         cancel_task_timer(task_id)
 
-        await message.answer(
+        await admin_answer(
+            message,
+            state,
             f"Задача №{task_id} успешно удалена."
         )
     else:
-        await message.answer(
+        await admin_answer(
+            message,
+            state,
             f"Задача №{task_id} не найдена."
         )
 
