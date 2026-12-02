@@ -349,3 +349,24 @@ def update_task_status(task_id, user_id, status):
     conn.close()
 
     return result
+
+
+def get_overdue_tasks(user_id):
+    conn = connect()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        """
+        SELECT id, title, description, created_at, deadline
+        FROM tasks
+        WHERE user_id = ? AND status = 'overdue'
+        ORDER BY id ASC
+        """,
+        (user_id,)
+    )
+
+    tasks = cursor.fetchall()
+
+    conn.close()
+
+    return tasks
