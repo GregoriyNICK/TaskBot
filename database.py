@@ -294,3 +294,20 @@ def get_user_tasks(user_id):
     conn.close()
 
     return tasks
+
+def delete_task(task_id, user_id):
+    conn = connect()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        "DELETE FROM tasks WHERE id = ? AND user_id = ?",
+        (task_id, user_id)
+    )
+
+    conn.commit()
+
+    result = cursor.rowcount > 0
+
+    conn.close()
+
+    return result
