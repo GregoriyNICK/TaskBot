@@ -370,3 +370,40 @@ def get_overdue_tasks(user_id):
     conn.close()
 
     return tasks
+
+
+def get_all_tasks():
+    conn = connect()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        """
+        SELECT id, user_id, title, description, status, deadline
+        FROM tasks
+        ORDER BY id ASC
+        """
+    )
+
+    tasks = cursor.fetchall()
+
+    conn.close()
+
+    return tasks
+
+
+def delete_task_by_id(task_id):
+    conn = connect()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        "DELETE FROM tasks WHERE id = ?",
+        (task_id,)
+    )
+
+    conn.commit()
+
+    result = cursor.rowcount > 0
+
+    conn.close()
+
+    return result
