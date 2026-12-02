@@ -9,9 +9,11 @@ from aiogram.types import Message
 from aiogram.filters import Command
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from Routers.admin_verification_router import router
 from database import create_admins_table
-
+from Routers.admin_router import router as admin_router
+from Routers.admin_registration_router import router as admin_registration_router
+from Routers.admin_management_router import router as admin_management_router
+from Routers.admin_password_router import router as admin_password_router
 
 load_dotenv()
 
@@ -22,7 +24,10 @@ dp = Dispatcher()
 
 logging.basicConfig(level=logging.INFO)
 
-dp.include_router(router)
+dp.include_router(admin_router)
+dp.include_router(admin_registration_router)
+dp.include_router(admin_management_router)
+dp.include_router(admin_password_router)
 
 @dp.message(Command("start"))
 async def initial_greeting(message: Message):
@@ -45,12 +50,9 @@ async def initial_greeting(message: Message):
         reply_markup=buttons.as_markup()
     )
 
-
 async def main():
     create_admins_table()
-
     await dp.start_polling(bot)
-
 
 if __name__ == "__main__":
     asyncio.run(main())

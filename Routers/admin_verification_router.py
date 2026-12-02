@@ -7,10 +7,17 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from States.admin_verification_states import (
     AdminVerification,
-    AdminRegistration
+    AdminRegistration,
+    AdminPasswordChange
 )
 
-from database import check_admin, insert_admin, delete_admin
+from database import (
+    check_admin,
+    insert_admin,
+    delete_admin,
+    get_admins,
+    update_admin_password
+)
 
 router = Router()
 
@@ -42,6 +49,14 @@ async def check_admin_rights(message: Message, state: FSMContext):
 
 @router.message(Command("admin_rights"))
 async def admin_rights(message: Message, state: FSMContext):
+    data = await state.get_data()
+
+    if data.get("is_admin"):
+        await message.answer(
+            "Вы уже находитесь в режиме администратора."
+        )
+        return
+
     await state.clear()
     await state.update_data(admin_messages=[])
 
@@ -228,8 +243,11 @@ async def get_admin_password(message: Message, state: FSMContext):
             state,
             "Доступные команды:\n\n"
             "/add_admin — добавить нового администратора\n"
+            "/list_admins — показать список администраторов\n"
+            "/my_admin_login — показать свой логин администратора\n"
+            "/change_admin_password — сменить пароль администратора\n"
             "/remove_my_admin — удалить свою административную учетную запись\n"
-            "/exit_admin — выйти из режима администратора"
+            "/exit_admin — выйти из режима администратора\n"
         )
 
     else:
@@ -283,6 +301,111 @@ async def add_admin_password(message: Message, state: FSMContext):
 
     await state.set_state(None)
 
+@router.message(Command("list_admins"))
+async def list_admins(message: Message, state: FSMContext):
+    if not await check_admin_rights(message, state):
+        return
+
+    await save_admin_message(message, state)
+
+    admins = get_admins()
+
+    if admins:
+        text = "Список администраторов:\n\n"
+
+        for admin in admins:
+            text += f"• {admin[0]}\n"
+
+    else:
+        text = "Список администраторов пуст."
+
+    await admin_answer(message, state, text)
+
+@router.message(Command("my_admin_login"))
+async def my_admin_login(message: Message, state: FSMContext):
+    if not await check_admin_rights(message, state):
+        return
+
+    await save_admin_message(message, state)
+
+    data = await state.get_data()
+    login = data.get("login")
+
+    await admin_answer(
+        message,
+        state,
+        f"Ваш логин администратора: {login}"
+    )
+
+@router.message(Command("change_admin_password"))
+async def change_admin_password_start(message: Message, state: FSMContext):
+    if not await check_admin_rights(message, state):
+        return
+
+    await save_admin_message(message, state)
+
+    await state.set_state(AdminPasswordChange.old_password)
+
+    await admin_answer(
+        message,
+        state,
+        "Смена пароля начата.\nВведите старый пароль:"
+    )
+
+
+@router.message(AdminPasswordChange.old_password)
+async def get_old_admin_password(message: Message, state: FSMContext):
+    await save_admin_message(message, state)
+
+    data = await state.get_data()
+
+    login = data.get("login")
+    old_password = message.text
+
+    if check_admin(login, old_password):
+        await state.set_state(AdminPasswordChange.new_password)
+
+        await admin_answer(
+            message,
+            state,
+            "Введите новый пароль:"
+        )
+
+    else:
+        await admin_answer(
+            message,
+            state,
+            "Неверно указан старый пароль."
+        )
+
+        await state.set_state(None)
+
+
+@router.message(AdminPasswordChange.new_password)
+async def get_new_admin_password(message: Message, state: FSMContext):
+    await save_admin_message(message, state)
+
+    data = await state.get_data()
+
+    login = data.get("login")
+    new_password = message.text
+
+    result = update_admin_password(login, new_password)
+
+    if result:
+        await admin_answer(
+            message,
+            state,
+            "Пароль администратора успешно изменён!"
+        )
+    else:
+        await admin_answer(
+            message,
+            state,
+            "Не удалось изменить пароль."
+        )
+
+    await state.set_state(None)
 
 @router.message()
 async def save_other_admin_messages(message: Message, state: FSMContext):
@@ -290,3 +413,4 @@ async def save_other_admin_messages(message: Message, state: FSMContext):
 
     if data.get("is_admin"):
         await save_admin_message(message, state)
+

@@ -71,3 +71,32 @@ def delete_admin(login):
     conn.close()
 
     return result
+
+def get_admins():
+    conn = connect()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT login FROM admins")
+
+    admins = cursor.fetchall()
+
+    conn.close()
+
+    return admins
+
+def update_admin_password(login, new_password):
+    conn = connect()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        "UPDATE admins SET password = ? WHERE login = ?",
+        (new_password, login)
+    )
+
+    conn.commit()
+
+    result = cursor.rowcount > 0
+
+    conn.close()
+
+    return result

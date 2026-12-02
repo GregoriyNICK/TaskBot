@@ -7,3 +7,7 @@ class AdminVerification(StatesGroup):
 class AdminRegistration(StatesGroup):
     login = State()
     password = State()
+
+class AdminPasswordChange(StatesGroup):
+    old_password = State()
+    new_password = State()
