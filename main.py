@@ -7,13 +7,23 @@ from dotenv import load_dotenv
 from aiogram import Bot, Dispatcher
 from aiogram.types import Message
 from aiogram.filters import Command
-from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from database import create_admins_table
+from database import (
+    create_admins_table,
+    create_tasks_table,
+    get_active_tasks
+)
+
 from Routers.admin_router import router as admin_router
 from Routers.admin_registration_router import router as admin_registration_router
 from Routers.admin_management_router import router as admin_management_router
 from Routers.admin_password_router import router as admin_password_router
+
+from Routers.task_creation_router import router as task_creation_router
+from Routers.task_execution_router import router as task_execution_router
+
+from Utils.task_timer import schedule_task
+
 
 load_dotenv()
 
@@ -29,30 +39,37 @@ dp.include_router(admin_registration_router)
 dp.include_router(admin_management_router)
 dp.include_router(admin_password_router)
 
+dp.include_router(task_creation_router)
+dp.include_router(task_execution_router)
+
+
 @dp.message(Command("start"))
 async def initial_greeting(message: Message):
-    buttons = InlineKeyboardBuilder()
-
-    buttons.button(
-        text="Создать первую задачу",
-        callback_data="first task btn"
-    )
-
-    buttons.adjust(2)
-
     await message.answer(
         "Привет! Я TaskBot — твой персональный помощник "
-        "для управления задачами"
+        "для управления задачами.\n\n"
+        "Я помогу тебе создавать задачи, планировать время "
+        "и следить за их выполнением."
     )
 
     await message.answer(
-        "Хочешь создать первую задачу?",
-        reply_markup=buttons.as_markup()
+        "Доступные команды:\n\n"
+        "/new_task — создать новую задачу\n"
+        "/start_task — начать выполнение задачи"
     )
+
 
 async def main():
     create_admins_table()
+    create_tasks_table()
+
+    active_tasks = get_active_tasks()
+
+    for task_id, chat_id, deadline in active_tasks:
+        schedule_task(bot, task_id, chat_id, deadline)
+
     await dp.start_polling(bot)
+
 
 if __name__ == "__main__":
     asyncio.run(main())
