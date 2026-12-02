@@ -27,6 +27,7 @@ from Routers.task_deletion_router import router as task_deletion_router
 from Routers.task_delete_all_router import router as task_delete_all_router
 from Routers.task_status_router import router as task_status_router
 from Routers.task_overdue_router import router as task_overdue_router
+from Routers.admin_tasks_router import router as admin_tasks_router
 
 from Utils.task_timer import schedule_task
 
@@ -43,6 +44,7 @@ dp.include_router(admin_router)
 dp.include_router(admin_registration_router)
 dp.include_router(admin_management_router)
 dp.include_router(admin_password_router)
+dp.include_router(admin_tasks_router)
 
 dp.include_router(task_creation_router)
 dp.include_router(task_execution_router)
