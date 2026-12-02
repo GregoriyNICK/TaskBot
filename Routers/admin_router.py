@@ -109,6 +109,9 @@ async def get_admin_password(message: Message, state: FSMContext):
             "/my_admin_login — показать свой логин администратора\n"
             "/change_admin_password — сменить пароль администратора\n"
             "/remove_my_admin — удалить свою административную учетную запись\n"
+            "/admin_tasks — посмотреть все задачи\n"
+            "/admin_add_task — создать задачу пользователю\n"
+            "/admin_delete_task — удалить любую задачу\n"
             "/exit_admin — выйти из режима администратора"
         )
 
