@@ -273,3 +273,24 @@ def update_admin_password(login, new_password):
     conn.close()
 
     return result
+
+
+def get_user_tasks(user_id):
+    conn = connect()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        """
+        SELECT id, title, description, status, deadline
+        FROM tasks
+        WHERE user_id = ?
+        ORDER BY id ASC
+        """,
+        (user_id,)
+    )
+
+    tasks = cursor.fetchall()
+
+    conn.close()
+
+    return tasks
