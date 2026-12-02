@@ -311,3 +311,41 @@ def delete_task(task_id, user_id):
     conn.close()
 
     return result
+
+def delete_all_tasks(user_id):
+    conn = connect()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        "DELETE FROM tasks WHERE user_id = ?",
+        (user_id,)
+    )
+
+    conn.commit()
+
+    result = cursor.rowcount
+
+    conn.close()
+
+    return result
+
+def update_task_status(task_id, user_id, status):
+    conn = connect()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        """
+        UPDATE tasks
+        SET status = ?
+        WHERE id = ? AND user_id = ?
+        """,
+        (status, task_id, user_id)
+    )
+
+    conn.commit()
+
+    result = cursor.rowcount > 0
+
+    conn.close()
+
+    return result

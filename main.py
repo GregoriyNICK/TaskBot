@@ -24,6 +24,7 @@ from Routers.task_execution_router import router as task_execution_router
 
 from Routers.task_list_router import router as task_list_router
 from Routers.task_deletion_router import router as task_deletion_router
+from Routers.task_delete_all_router import router as task_delete_all_router
 
 from Utils.task_timer import schedule_task
 
@@ -47,6 +48,7 @@ dp.include_router(task_execution_router)
 
 dp.include_router(task_list_router)
 dp.include_router(task_deletion_router)
+dp.include_router(task_delete_all_router)
 
 @dp.message(Command("start"))
 async def initial_greeting(message: Message):
@@ -62,6 +64,7 @@ async def initial_greeting(message: Message):
         "/new_task — создать новую задачу\n"
         "/tasks — показать список задач\n"
         "/delete_task — удалить задачу\n"
+        "/delete_all_tasks — удалить все задачи\n"
         "/start_task — начать выполнение задачи"
     )
 
